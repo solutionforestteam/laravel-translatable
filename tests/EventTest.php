@@ -1,26 +1,44 @@
 <?php
 
-namespace SolutionForest\Translatable\Test;
+declare(strict_types=1);
 
+use Illuminate\Support\Facades\Event;
 use SolutionForest\Translatable\Events\TranslationHasBeenSet;
+use SolutionForest\Translatable\Tests\Fixtures\TestModel;
 
-class EventTest extends TestCase
-{
-    /** @var \SolutionForest\Translatable\Test\TestModel */
-    protected $testModel;
+it('will fire an event when a translation has been set', function (): void {
+    Event::fake([TranslationHasBeenSet::class]);
 
-    public function setUp(): void
-    {
-        parent::setUp();
+    $model = new TestModel;
+    $model->setTranslation('name', 'en', 'testValue_en');
 
-        $this->testModel = new TestModel();
-    }
+    Event::assertDispatched(
+        TranslationHasBeenSet::class,
+        fn (TranslationHasBeenSet $event): bool => $event->model === $model
+            && $event->key === 'name'
+            && $event->locale === 'en'
+            && $event->oldValue === ''
+            && $event->newValue === 'testValue_en',
+    );
+});
 
-    /** @test */
-    public function it_will_fire_an_event_when_a_translation_has_been_set()
-    {
-        $this->expectsEvents(TranslationHasBeenSet::class);
+it('passes the previous value when a translation changes', function (): void {
+    $model = TestModel::create(['name' => ['en' => 'first']]);
 
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-    }
-}
+    Event::fake([TranslationHasBeenSet::class]);
+    $model->setTranslation('name', 'en', 'second');
+
+    Event::assertDispatched(
+        TranslationHasBeenSet::class,
+        fn (TranslationHasBeenSet $event): bool => $event->oldValue === 'first' && $event->newValue === 'second',
+    );
+});
+
+it('does not fire an event when the value is unchanged', function (): void {
+    $model = TestModel::create(['name' => ['en' => 'same']]);
+
+    Event::fake([TranslationHasBeenSet::class]);
+    $model->setTranslation('name', 'en', 'same');
+
+    Event::assertNotDispatched(TranslationHasBeenSet::class);
+});

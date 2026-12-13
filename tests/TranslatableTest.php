@@ -1,464 +1,392 @@
 <?php
 
-namespace SolutionForest\Translatable\Test;
+declare(strict_types=1);
 
 use SolutionForest\Translatable\Exceptions\AttributeIsNotTranslatable;
+use SolutionForest\Translatable\Tests\Fixtures\TestModel;
 
-class TranslatableTest extends TestCase
-{
-    /** @var \SolutionForest\Translatable\Test\TestModel */
-    protected $testModel;
+beforeEach(function (): void {
+    $this->testModel = new TestModel;
+});
 
-    public function setUp(): void
-    {
-        parent::setUp();
+it('will return fallback locale translation when getting an unknown locale', function (): void {
+    config()->set('app.fallback_locale', 'en');
 
-        $this->testModel = new TestModel();
-    }
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->save();
 
-    /** @test */
-    public function it_will_return_fallback_locale_translation_when_getting_an_unknown_locale()
-    {
-        $this->app['config']->set('app.fallback_locale', 'en');
+    expect($this->testModel->getTranslation('name', 'fr'))->toBe('testValue_en');
+});
 
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->save();
+it('provides a flag to not return fallback locale translation when getting an unknown locale', function (): void {
+    config()->set('app.fallback_locale', 'en');
 
-        $this->assertSame('testValue_en', $this->testModel->getTranslation('name', 'fr'));
-    }
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->save();
 
-    /** @test */
-    public function it_provides_a_flog_to_not_return_fallback_locale_translation_when_getting_an_unknown_locale()
-    {
-        $this->app['config']->set('app.fallback_locale', 'en');
+    expect($this->testModel->getTranslation('name', 'fr', false))->toBe('');
+});
 
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->save();
+it('will return fallback locale translation when getting an unknown locale and fallback is true', function (): void {
+    config()->set('app.fallback_locale', 'en');
 
-        $this->assertSame('', $this->testModel->getTranslation('name', 'fr', false));
-    }
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->save();
 
-    /** @test */
-    public function it_will_return_fallback_locale_translation_when_getting_an_unknown_locale_and_fallback_is_true()
-    {
-        $this->app['config']->set('app.fallback_locale', 'en');
+    expect($this->testModel->getTranslationWithFallback('name', 'fr'))->toBe('testValue_en');
+});
 
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->save();
+it('will return an empty string when getting an unknown locale and fallback is not set', function (): void {
+    config()->set('app.fallback_locale', '');
 
-        $this->assertSame('testValue_en', $this->testModel->getTranslationWithFallback('name', 'fr'));
-    }
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->save();
 
-    /** @test */
-    public function it_will_return_an_empty_string_when_getting_an_unknown_locale_and_fallback_is_not_set()
-    {
-        $this->app['config']->set('app.fallback_locale', '');
+    expect($this->testModel->getTranslationWithoutFallback('name', 'fr'))->toBe('');
+});
 
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->save();
+it('will return an empty string when getting an unknown locale and fallback is empty', function (): void {
+    config()->set('app.fallback_locale', '');
 
-        $this->assertSame('', $this->testModel->getTranslationWithoutFallback('name', 'fr'));
-    }
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->save();
 
-    /** @test */
-    public function it_will_return_an_empty_string_when_getting_an_unknown_locale_and_fallback_is_empty()
-    {
-        $this->app['config']->set('app.fallback_locale', '');
+    expect($this->testModel->getTranslation('name', 'fr'))->toBe('');
+});
 
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->save();
+it('can save a translated attribute', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->save();
 
-        $this->assertSame('', $this->testModel->getTranslation('name', 'fr'));
-    }
+    expect($this->testModel->name)->toBe('testValue_en');
+});
 
-    /** @test */
-    public function it_can_save_a_translated_attribute()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->save();
+it('can set translated values when creating a model', function (): void {
+    $model = TestModel::create([
+        'name' => ['en' => 'testValue_en'],
+    ]);
 
-        $this->assertSame('testValue_en', $this->testModel->name);
-    }
+    expect($model->name)->toBe('testValue_en');
+});
 
-    /** @test */
-    public function it_can_set_translated_values_when_creating_a_model()
-    {
-        $model = TestModel::create([
-            'name' => ['en' => 'testValue_en'],
-        ]);
+it('can save multiple translations', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+    $this->testModel->save();
 
-        $this->assertSame('testValue_en', $model->name);
-    }
+    expect($this->testModel->name)->toBe('testValue_en')
+        ->and($this->testModel->getTranslation('name', 'fr'))->toBe('testValue_fr');
+});
 
-    /** @test */
-    public function it_can_save_multiple_translations()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
-        $this->testModel->save();
+it('will return the value of the current locale when using the property', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+    $this->testModel->save();
 
-        $this->assertSame('testValue_en', $this->testModel->name);
-        $this->assertSame('testValue_fr', $this->testModel->getTranslation('name', 'fr'));
-    }
+    app()->setLocale('fr');
 
-    /** @test */
-    public function it_will_return_the_value_of_the_current_locale_when_using_the_property()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
-        $this->testModel->save();
+    expect($this->testModel->name)->toBe('testValue_fr');
+});
 
-        app()->setLocale('fr');
+it('can get all translations in one go', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+    $this->testModel->save();
 
-        $this->assertSame('testValue_fr', $this->testModel->name);
-    }
+    expect($this->testModel->getTranslations('name'))->toBe([
+        'en' => 'testValue_en',
+        'fr' => 'testValue_fr',
+    ]);
+});
 
-    /** @test */
-    public function it_can_get_all_translations_in_one_go()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
-        $this->testModel->save();
+it('can get all translations for all translatable attributes in one go', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
 
-        $this->assertSame([
+    $this->testModel->setTranslation('other_field', 'en', 'testValue_en');
+    $this->testModel->setTranslation('other_field', 'fr', 'testValue_fr');
+    $this->testModel->save();
+
+    expect($this->testModel->getTranslations())->toBe([
+        'name' => [
             'en' => 'testValue_en',
             'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('name'));
-    }
-
-    /** @test */
-    public function it_can_get_all_translations_for_all_translatable_attributes_in_one_go()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
-
-        $this->testModel->setTranslation('other_field', 'en', 'testValue_en');
-        $this->testModel->setTranslation('other_field', 'fr', 'testValue_fr');
-        $this->testModel->save();
-
-        $this->assertSame([
-            'name' => [
-                'en' => 'testValue_en',
-                'fr' => 'testValue_fr',
-            ],
-            'other_field' => [
-                'en' => 'testValue_en',
-                'fr' => 'testValue_fr',
-            ],
-        ], $this->testModel->getTranslations());
-    }
-
-    /** @test */
-    public function it_can_get_the_locales_which_have_a_translation()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
-        $this->testModel->save();
-
-        $this->assertSame(['en', 'fr'], $this->testModel->getTranslatedLocales('name'));
-    }
-
-    /** @test */
-    public function it_can_forget_a_translation()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
-        $this->testModel->save();
-
-        $this->assertSame([
+        ],
+        'other_field' => [
             'en' => 'testValue_en',
             'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('name'));
+        ],
+    ]);
+});
 
-        $this->testModel->forgetTranslation('name', 'en');
+it('can get the locales which have a translation', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+    $this->testModel->save();
 
-        $this->assertSame([
-            'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('name'));
-    }
+    expect($this->testModel->getTranslatedLocales('name'))->toBe(['en', 'fr']);
+});
 
-    /** @test */
-    public function it_can_forget_all_translations()
+it('can forget a translation', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+    $this->testModel->save();
+
+    expect($this->testModel->getTranslations('name'))->toBe([
+        'en' => 'testValue_en',
+        'fr' => 'testValue_fr',
+    ]);
+
+    $this->testModel->forgetTranslation('name', 'en');
+
+    expect($this->testModel->getTranslations('name'))->toBe([
+        'fr' => 'testValue_fr',
+    ]);
+});
+
+it('can forget all translations', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+
+    $this->testModel->setTranslation('other_field', 'en', 'testValue_en');
+    $this->testModel->setTranslation('other_field', 'fr', 'testValue_fr');
+    $this->testModel->save();
+
+    expect($this->testModel->getTranslations('name'))->toBe([
+        'en' => 'testValue_en',
+        'fr' => 'testValue_fr',
+    ])->and($this->testModel->getTranslations('other_field'))->toBe([
+        'en' => 'testValue_en',
+        'fr' => 'testValue_fr',
+    ]);
+
+    $this->testModel->forgetAllTranslations('en');
+
+    expect($this->testModel->getTranslations('name'))->toBe([
+        'fr' => 'testValue_fr',
+    ])->and($this->testModel->getTranslations('other_field'))->toBe([
+        'fr' => 'testValue_fr',
+    ]);
+});
+
+it('will throw an exception when trying to translate an untranslatable attribute', function (): void {
+    $this->testModel->setTranslation('untranslated', 'en', 'value');
+})->throws(AttributeIsNotTranslatable::class);
+
+it('is compatible with accessors on non translatable attributes', function (): void {
+    $testModel = new class extends TestModel
     {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'fr', 'testValue_fr');
+        public function getOtherFieldAttribute(): string
+        {
+            return 'accessorName';
+        }
+    };
 
-        $this->testModel->setTranslation('other_field', 'en', 'testValue_en');
-        $this->testModel->setTranslation('other_field', 'fr', 'testValue_fr');
-        $this->testModel->save();
+    expect((new $testModel)->otherField)->toBe('accessorName');
+});
 
-        $this->assertSame([
+it('can use accessors on translated attributes', function (): void {
+    $testModel = new class extends TestModel
+    {
+        public function getNameAttribute(string $value): string
+        {
+            return "I just accessed {$value}";
+        }
+    };
+
+    $testModel->setTranslation('name', 'en', 'testValue_en');
+
+    expect($testModel->name)->toBe('I just accessed testValue_en');
+});
+
+it('can use mutators on translated attributes', function (): void {
+    $testModel = new class extends TestModel
+    {
+        public function setNameAttribute(string $value): void
+        {
+            $this->attributes['name'] = "I just mutated {$value}";
+        }
+    };
+
+    $testModel->setTranslation('name', 'en', 'testValue_en');
+
+    expect($testModel->name)->toBe('I just mutated testValue_en');
+});
+
+it('can set translations for default language', function (): void {
+    $model = TestModel::create([
+        'name' => [
             'en' => 'testValue_en',
             'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('name'));
+        ],
+    ]);
 
-        $this->assertSame([
-            'en' => 'testValue_en',
-            'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('other_field'));
+    app()->setLocale('en');
 
-        $this->testModel->forgetAllTranslations('en');
+    $model->name = 'updated_en';
+    expect($model->name)->toBe('updated_en')
+        ->and($model->getTranslation('name', 'fr'))->toBe('testValue_fr');
 
-        $this->assertSame([
-            'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('name'));
+    app()->setLocale('fr');
+    $model->name = 'updated_fr';
+    expect($model->name)->toBe('updated_fr')
+        ->and($model->getTranslation('name', 'en'))->toBe('updated_en');
+});
 
-        $this->assertSame([
-            'fr' => 'testValue_fr',
-        ], $this->testModel->getTranslations('other_field'));
-    }
+it('can set multiple translations at once', function (): void {
+    $translations = ['nl' => 'hallo', 'en' => 'hello', 'kh' => 'សួរស្តី'];
 
-    /** @test */
-    public function it_will_throw_an_exception_when_trying_to_translate_an_untranslatable_attribute()
+    $this->testModel->setTranslations('name', $translations);
+    $this->testModel->save();
+
+    expect($this->testModel->getTranslations('name'))->toEqual($translations);
+});
+
+it('can check if an attribute is translatable', function (): void {
+    expect($this->testModel->isTranslatableAttribute('name'))->toBeTrue()
+        ->and($this->testModel->isTranslatableAttribute('other'))->toBeFalse();
+});
+
+it('can check if an attribute has translation', function (): void {
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'nl', null);
+    $this->testModel->save();
+
+    expect($this->testModel->hasTranslation('name', 'en'))->toBeTrue()
+        ->and($this->testModel->hasTranslation('name', 'pt'))->toBeFalse();
+});
+
+it('can correctly set a field when a mutator is defined', function (): void {
+    $testModel = new class extends TestModel
     {
-        $this->expectException(AttributeIsNotTranslatable::class);
+        public function setNameAttribute(string $value): void
+        {
+            $this->attributes['name'] = "I just mutated {$value}";
+        }
+    };
 
-        $this->testModel->setTranslation('untranslated', 'en', 'value');
-    }
+    $testModel->name = 'hello';
 
-    /** @test */
-    public function it_is_compatible_with_accessors_on_non_translatable_attributes()
+    expect($testModel->getTranslations('name'))->toEqual(['en' => 'I just mutated hello']);
+});
+
+it('can set multiple translations when a mutator is defined', function (): void {
+    $testModel = new class extends TestModel
     {
-        $testModel = new class () extends TestModel {
-            public function getOtherFieldAttribute(): string
-            {
-                return 'accessorName';
-            }
-        };
+        public function setNameAttribute(string $value): void
+        {
+            $this->attributes['name'] = "I just mutated {$value}";
+        }
+    };
 
-        $this->assertEquals((new $testModel())->otherField, 'accessorName');
-    }
+    $testModel->setTranslations('name', [
+        'nl' => 'hallo',
+        'en' => 'hello',
+        'kh' => 'សួរស្តី',
+    ]);
 
-    /** @test */
-    public function it_can_use_accessors_on_translated_attributes()
+    $testModel->save();
+
+    expect($testModel->getTranslations('name'))->toEqual([
+        'nl' => 'I just mutated hallo',
+        'en' => 'I just mutated hello',
+        'kh' => 'I just mutated សួរស្តី',
+    ]);
+});
+
+it('can translate a field based on the translations of another one', function (): void {
+    $testModel = new class extends TestModel
     {
-        $testModel = new class () extends TestModel {
-            public function getNameAttribute($value): string
-            {
-                return "I just accessed {$value}";
-            }
-        };
+        public function setOtherFieldAttribute(string $value, string $locale = 'en'): void
+        {
+            $name = $this->getTranslation('name', $locale);
+            $this->attributes['other_field'] = $value . ' ' . (is_string($name) ? $name : '');
+        }
+    };
 
-        $testModel->setTranslation('name', 'en', 'testValue_en');
+    $testModel->setTranslations('name', [
+        'nl' => 'wereld',
+        'en' => 'world',
+    ]);
 
-        $this->assertEquals($testModel->name, 'I just accessed testValue_en');
-    }
+    $testModel->setTranslations('other_field', [
+        'nl' => 'hallo',
+        'en' => 'hello',
+    ]);
 
-    /** @test */
-    public function it_can_use_mutators_on_translated_attributes()
+    $testModel->save();
+
+    expect($testModel->getTranslations('other_field'))->toEqual([
+        'nl' => 'hallo wereld',
+        'en' => 'hello world',
+    ]);
+});
+
+it('handles null values from the database', function (): void {
+    // Translatable columns hold plain text in this package (not JSON as in
+    // spatie/laravel-translatable), so a NULL column is the "no value" case.
+    $testModel = new class extends TestModel
     {
-        $testModel = new class () extends TestModel {
-            public function setNameAttribute($value)
-            {
-                $this->attributes['name'] = "I just mutated {$value}";
-            }
-        };
+        /**
+         * @param  array<string, mixed>  $attributes
+         */
+        public function setAttributesExternally(array $attributes): void
+        {
+            $this->attributes = $attributes;
+        }
+    };
 
-        $testModel->setTranslation('name', 'en', 'testValue_en');
+    $testModel->setAttributesExternally(['name' => null, 'other_field' => null]);
 
-        $this->assertEquals($testModel->name, 'I just mutated testValue_en');
-    }
+    expect($testModel->name)->toBe('')
+        ->and($testModel->other_field)->toBe('');
+});
 
-    /** @test */
-    public function it_can_set_translations_for_default_language()
-    {
-        $model = TestModel::create([
-            'name' => [
-                'en' => 'testValue_en',
-                'fr' => 'testValue_fr',
-            ],
-        ]);
+it('can get all translations', function (): void {
+    $translations = ['nl' => 'hallo', 'en' => 'hello'];
 
-        app()->setLocale('en');
+    $this->testModel->setTranslations('name', $translations);
+    $this->testModel->save();
 
-        $model->name = 'updated_en';
-        $this->assertEquals('updated_en', $model->name);
-        $this->assertEquals('testValue_fr', $model->getTranslation('name', 'fr'));
+    expect($this->testModel->translations)->toEqual([
+        'name' => ['nl' => 'hallo', 'en' => 'hello'],
+        'other_field' => [],
+    ]);
+});
 
-        app()->setLocale('fr');
-        $model->name = 'updated_fr';
-        $this->assertEquals('updated_fr', $model->name);
-        $this->assertEquals('updated_en', $model->getTranslation('name', 'en'));
-    }
+it('will return fallback locale translation when getting an empty translation from the locale', function (): void {
+    config()->set('app.fallback_locale', 'en');
 
-    /** @test */
-    public function it_can_set_multiple_translations_at_once()
-    {
-        $translations = ['nl' => 'hallo', 'en' => 'hello', 'kh' => 'សួរស្តី'];
+    $this->testModel->setTranslation('name', 'en', 'testValue_en');
+    $this->testModel->setTranslation('name', 'nl', null);
+    $this->testModel->save();
 
-        $this->testModel->setTranslations('name', $translations);
-        $this->testModel->save();
+    expect($this->testModel->getTranslation('name', 'nl'))->toBe('testValue_en');
+});
 
-        $this->assertEquals($translations, $this->testModel->getTranslations('name'));
-    }
+it('will return correct translation value if value is set to zero', function (): void {
+    $this->testModel->setTranslation('name', 'nl', '0');
+    $this->testModel->save();
 
-    /** @test */
-    public function it_can_check_if_an_attribute_is_translatable()
-    {
-        $this->assertTrue($this->testModel->isTranslatableAttribute('name'));
+    expect($this->testModel->getTranslation('name', 'nl'))->toBe('0');
+});
 
-        $this->assertFalse($this->testModel->isTranslatableAttribute('other'));
-    }
+it('will not return fallback value if value is set to zero', function (): void {
+    config()->set('app.fallback_locale', 'en');
 
-    /** @test */
-    public function it_can_check_if_an_attribute_has_translation()
-    {
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'nl', null);
-        $this->testModel->save();
+    $this->testModel->setTranslation('name', 'en', '1');
+    $this->testModel->setTranslation('name', 'nl', '0');
+    $this->testModel->save();
 
-        $this->assertTrue($this->testModel->hasTranslation('name', 'en'));
+    expect($this->testModel->getTranslation('name', 'nl'))->toBe('0');
+});
 
-        $this->assertFalse($this->testModel->hasTranslation('name', 'pt'));
-    }
+it('will not remove zero value of other locale in database', function (): void {
+    config()->set('app.fallback_locale', 'en');
 
-    /** @test */
-    public function it_can_correctly_set_a_field_when_a_mutator_is_defined()
-    {
-        $testModel = (new class () extends TestModel {
-            public function setNameAttribute($value)
-            {
-                $this->attributes['name'] = "I just mutated {$value}";
-            }
-        });
+    $this->testModel->setTranslation('name', 'nl', '0');
+    $this->testModel->setTranslation('name', 'en', '1');
+    $this->testModel->save();
 
-        $testModel->name = 'hello';
-
-        $expected = ['en' => 'I just mutated hello'];
-        $this->assertEquals($expected, $testModel->getTranslations('name'));
-    }
-
-    /** @test */
-    public function it_can_set_multiple_translations_when_a_mutator_is_defined()
-    {
-        $testModel = (new class () extends TestModel {
-            public function setNameAttribute($value)
-            {
-                $this->attributes['name'] = "I just mutated {$value}";
-            }
-        });
-
-        $translations = [
-            'nl' => 'hallo',
-            'en' => 'hello',
-            'kh' => 'សួរស្តី',
-        ];
-
-        $testModel->setTranslations('name', $translations);
-
-        $testModel->save();
-
-        $expected = [
-            'nl' => 'I just mutated hallo',
-            'en' => 'I just mutated hello',
-            'kh' => 'I just mutated សួរស្តី',
-        ];
-
-        $this->assertEquals($expected, $testModel->getTranslations('name'));
-    }
-
-    /** @test */
-    public function it_can_translate_a_field_based_on_the_translations_of_another_one()
-    {
-        $testModel = (new class () extends TestModel {
-            public function setOtherFieldAttribute($value, $locale = 'en')
-            {
-                $this->attributes['other_field'] = $value . ' ' . $this->getTranslation('name', $locale);
-            }
-        });
-
-        $testModel->setTranslations('name', [
-            'nl' => 'wereld',
-            'en' => 'world',
-        ]);
-
-        $testModel->setTranslations('other_field', [
-            'nl' => 'hallo',
-            'en' => 'hello',
-        ]);
-
-        $testModel->save();
-
-        $expected = [
-            'nl' => 'hallo wereld',
-            'en' => 'hello world',
-        ];
-
-        $this->assertEquals($expected, $testModel->getTranslations('other_field'));
-    }
-
-    /** @test */
-    public function it_handle_null_value_from_database()
-    {
-        $testModel = (new class () extends TestModel {
-            public function setAttributesExternally(array $attributes)
-            {
-                $this->attributes = $attributes;
-            }
-        });
-
-        $testModel->setAttributesExternally(['name' => json_encode(null), 'other_field' => null]);
-
-        $this->assertEquals('', $testModel->name);
-        $this->assertEquals('', $testModel->other_field);
-    }
-
-    /** @test */
-    public function it_can_get_all_translations()
-    {
-        $translations = ['nl' => 'hallo', 'en' => 'hello'];
-
-        $this->testModel->setTranslations('name', $translations);
-        $this->testModel->save();
-
-        $this->assertEquals([
-            'name' => ['nl' => 'hallo', 'en' => 'hello'],
-            'other_field' => [],
-        ], $this->testModel->translations);
-    }
-
-    /** @test */
-    public function it_will_return_fallback_locale_translation_when_getting_an_empty_translation_from_the_locale()
-    {
-        $this->app['config']->set('app.fallback_locale', 'en');
-
-        $this->testModel->setTranslation('name', 'en', 'testValue_en');
-        $this->testModel->setTranslation('name', 'nl', null);
-        $this->testModel->save();
-
-        $this->assertSame('testValue_en', $this->testModel->getTranslation('name', 'nl'));
-    }
-
-    /** @test */
-    public function it_will_return_correct_translation_value_if_value_is_set_to_zero()
-    {
-        $this->testModel->setTranslation('name', 'nl', '0');
-        $this->testModel->save();
-
-        $this->assertSame('0', $this->testModel->getTranslation('name', 'nl'));
-    }
-
-    /** @test */
-    public function it_will_not_return_fallback_value_if_value_is_set_to_zero()
-    {
-        $this->app['config']->set('app.fallback_locale', 'en');
-
-        $this->testModel->setTranslation('name', 'en', '1');
-        $this->testModel->setTranslation('name', 'nl', '0');
-        $this->testModel->save();
-
-        $this->assertSame('0', $this->testModel->getTranslation('name', 'nl'));
-    }
-
-    /** @test */
-    public function it_will_not_remove_zero_value_of_other_locale_in_database()
-    {
-        $this->app['config']->set('app.fallback_locale', 'en');
-
-        $this->testModel->setTranslation('name', 'nl', '0');
-        $this->testModel->setTranslation('name', 'en', '1');
-        $this->testModel->save();
-
-        $this->assertSame('0', $this->testModel->getTranslation('name', 'nl'));
-    }
-}
+    expect($this->testModel->getTranslation('name', 'nl'))->toBe('0');
+});

@@ -1,17 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 namespace SolutionForest\Translatable;
 
 use Illuminate\Support\ServiceProvider;
 
 class SFTranslationServiceProvider extends ServiceProvider
 {
-    /**
-     * Perform post-registration booting of services.
-     *
-     * @return void
-     */
-    public function boot()
+    public function boot(): void
     {
         $this->loadMigrationsFrom(__DIR__ . '/database/migrations');
     }

@@ -1,19 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
-class CreateTranslationsTable extends Migration
+return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     *
-     * @return void
-     */
-    public function up()
+    public function up(): void
     {
-        Schema::create('sf_translations', function (Blueprint $table) {
+        if (Schema::hasTable('sf_translations')) {
+            return;
+        }
+
+        Schema::create('sf_translations', function (Blueprint $table): void {
             $table->bigIncrements('id');
             $table->integer('translatable_id');
             $table->string('translatable_type', 250);
@@ -25,13 +26,8 @@ class CreateTranslationsTable extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     *
-     * @return void
-     */
-    public function down()
+    public function down(): void
     {
         Schema::dropIfExists('sf_translations');
     }
-}
+};

@@ -2,6 +2,18 @@
 
 All notable changes to `laravel-translatable` will be documented in this file
 
+## 7.0.0 - unreleased
+
+- Support Laravel 12 and 13; drop Laravel 9, 10 and 11
+- Require PHP 8.2 or newer
+- Fix translations in other locales being lost or returned stale after `save()`
+- Fix set mutators running twice when assigning a translatable attribute
+- Use an eager loaded `translation_relation` when present
+- Translations of existing models are now written on `save()`, as documented
+- Add native types to the public API (PHPStan level 10)
+- Remove the unused `SimplePackage` facade alias and `spatie/laravel-package-tools` dependency
+- Move the test suite to Pest; add GitHub Actions CI
+
 ## 5.0.0 - 2019-07-18
 
 - Change Translation in DB

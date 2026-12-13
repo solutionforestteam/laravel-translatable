@@ -2,7 +2,7 @@
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/solutionforest/laravel-translatable.svg?style=flat-square)](https://packagist.org/packages/solutionforest/laravel-translatable)
 [![MIT Licensed](https://img.shields.io/badge/license-MIT-brightgreen.svg?style=flat-square)](LICENSE.md)
-[![Total Downloads](https://img.shields.io/packagist/dt/spatie/laravel-translatable.svg?style=flat-square)](https://packagist.org/packages/solutionforest/laravel-translatable)
+[![Total Downloads](https://img.shields.io/packagist/dt/solutionforest/laravel-translatable.svg?style=flat-square)](https://packagist.org/packages/solutionforest/laravel-translatable)
 
 This package contains a trait to make Eloquent models translatable. 
 Translations are stored in Database.
@@ -28,19 +28,29 @@ app()->setLocale('nl');
 $newsItem->name; // Returns 'Naam in het Nederlands'
 ```
 
+## Requirements
+
+| Package version | Laravel      | PHP   |
+|-----------------|--------------|-------|
+| 7.x             | 12.x, 13.x   | 8.2+ (Laravel 13 needs 8.3+) |
+| 6.x             | 9.x, 10.x    | 8.0+  |
+
+Upgrading from 6.x? See [UPGRADE.md](UPGRADE.md).
+
 ## Installation
 
 You can install the package via composer:
 
 ``` bash
 composer require solutionforest/laravel-translatable
+php artisan migrate
 ```
 
 ## Making a model translatable
 
 The required steps to make a model translatable are:
 
-- First, `php artisian migrate` migrate the table 
+- First, run `php artisan migrate` to create the `sf_translations` table.
 - Next, you need to add the `SolutionForest\Translatable\HasTranslations`-trait.
 - Next, you should create a public property `$translatable` which holds an array with all the names of attributes you wish to make translatable.
 
@@ -105,7 +115,7 @@ To set a translation for a specific locale you can use this method:
 public function setTranslation(string $attributeName, string $locale, string $value)
 ```
 
-To actually save the translation, don't forget to save your model.
+Translations are kept on the model instance and written to the `sf_translations` table when you save the model, so don't forget to save it.
 
 ```php
 $newsItem->setTranslation('name', 'en', 'Updated name in English');
@@ -152,6 +162,24 @@ $translations = [
 $newsItem->setTranslations('name', $translations);
 ```
 
+#### Avoiding N+1 queries
+
+When you read translations from many models, eager load the translation rows:
+
+```php
+NewsItem::with('translation_relation')->get();
+```
+
+#### Configuration
+
+```php
+use SolutionForest\Translatable\HasTranslationsConfig;
+
+HasTranslationsConfig::setDefaultLocale('en');           // used when app.locale is empty
+HasTranslationsConfig::setModifyToArrayAttributes(true); // toArray() returns all translations
+HasTranslationsConfig::setDisableCache(true);            // always read translations from the DB
+```
+
 ### Events
 
 #### TranslationHasBeenSet
@@ -159,17 +187,11 @@ Right after calling `setTranslation` the `SolutionForest\Translatable\Events\Tra
 
 It has these properties:
 ```php
-/** @var \Illuminate\Database\Eloquent\Model */
-public $model;
-
-/** @var string  */
-public $attributeName;
-
-/** @var string  */
-public $locale;
-
-public $oldValue;
-public $newValue;
+public Model $model;
+public string $key;
+public string $locale;
+public ?string $oldValue;
+public ?string $newValue;
 ```
 
 ### Creating models
@@ -191,7 +213,9 @@ Please see [CHANGELOG](CHANGELOG.md) for more information what has changed recen
 ## Testing
 
 ```bash
-composer test
+composer test     # Pest
+composer analyse  # PHPStan, level 10
+composer format   # Pint
 ```
 
 ## Contributing
